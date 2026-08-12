@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h1><i class="fas fa-chalkboard"></i> Admin Dashboard</h1>
+            <a href="create-test.html" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create New Test
+            </a>
+        </div>
+        
+        <div id="testsGrid" class="grid">
+            <!-- Tests will be loaded here -->
+        </div>
+    </div>
+    
+    <!-- Add Question Modal -->
+    <div id="questionModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add Question</h3>
+                <button onclick="closeModal()" style="background: none; border: none; color: white; font-size: 1.5rem;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="questionForm">
+                    <input type="hidden" id="currentTestId">
+                    <div class="form-group">
+                        <label class="form-label">Question Text</label>
+                        <textarea id="questionText" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Option 1</label>
+                        <input type="text" id="opt1" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Option 2</label>
+                        <input type="text" id="opt2" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Option 3</label>
+                        <input type="text" id="opt3" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Option 4</label>
+                        <input type="text" id="opt4" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Correct Answer</label>
+                        <select id="correctAnswer" class="form-control" required>
+                            <option value="0">Option 1</option>
+                            <option value="1">Option 2</option>
+                            <option value="2">Option 3</option>
+                            <option value="3">Option 4</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveQuestion()">Save Question</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script src="../../js/admin/dashboard.js"></script>
+</body>
+</html>

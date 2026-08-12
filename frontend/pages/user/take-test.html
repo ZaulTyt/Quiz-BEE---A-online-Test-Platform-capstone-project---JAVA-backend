@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Take Test - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .question-palette {
+            position: fixed;
+            right: 20px;
+            top: 100px;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 200px;
+            z-index: 100;
+        }
+        
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .palette-btn {
+            width: 35px;
+            height: 35px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .palette-btn.answered {
+            background: #28a745;
+            color: white;
+        }
+        
+        .palette-btn.current {
+            background: #ffc107;
+            color: #333;
+            transform: scale(1.1);
+        }
+        
+        .palette-btn.not-answered {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .palette-btn.review {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        @media (max-width: 1200px) {
+            .question-palette {
+                position: static;
+                margin-bottom: 20px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="testContainer" class="test-container">
+        <div class="test-header">
+            <h2 id="testName">Loading...</h2>
+            <div class="timer" id="timer">00:00</div>
+        </div>
+        
+        <div class="progress" style="margin: 0;">
+            <div class="progress-bar" id="progressBar" style="width: 0%;"></div>
+        </div>
+        
+        <div class="question-area">
+            <div id="questionContainer">
+                <!-- Question will be loaded here -->
+            </div>
+            
+            <div class="navigation">
+                <button class="btn btn-secondary" id="prevBtn" onclick="previousQuestion()">
+                    <i class="fas fa-arrow-left"></i> Previous
+                </button>
+                <button class="btn btn-warning" id="reviewBtn" onclick="toggleMarkForReview()">
+                    <i class="fas fa-flag"></i> Mark for Review
+                </button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">
+                    Next <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+            
+            <div style="margin-top: 2rem; text-align: center;">
+                <button class="btn btn-success" onclick="submitTest()">
+                    <i class="fas fa-check-circle"></i> Submit Test
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Question Palette -->
+    <div class="question-palette">
+        <h4><i class="fas fa-th"></i> Question Palette</h4>
+        <div id="paletteGrid" class="palette-grid"></div>
+        <div style="margin-top: 10px; font-size: 12px;">
+            <div><span style="color: #28a745;">●</span> Answered</div>
+            <div><span style="color: #dc3545;">●</span> Not Answered</div>
+            <div><span style="color: #ffc107;">●</span> Current</div>
+            <div><span style="color: #17a2b8;">●</span> Marked for Review</div>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../js/user/take-test.js"></script>
+</body>
+</html>

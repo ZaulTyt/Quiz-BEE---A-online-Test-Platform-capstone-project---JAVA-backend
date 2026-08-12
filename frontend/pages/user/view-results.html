@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Results - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+            <h1><i class="fas fa-history"></i> My Results</h1>
+            <button id="exportPDFBtn" class="btn btn-success">
+                <i class="fas fa-file-pdf"></i> Download My Results
+            </button>
+        </div>
+        
+        <div class="table-container">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>Test Name</th>
+                        <th>Total Questions</th>
+                        <th>Attempted</th>
+                        <th>Correct Answers</th>
+                        <th>Score %</th>
+                        <th>Time Spent</th>
+                        <th>Date Taken</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody">
+                    <tr><td colspan="7" style="text-align: center;">Loading your results...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script>
+        Navbar.load('user');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthHandler.protectRoute()) return;
+            loadResults();
+            
+            document.getElementById('exportPDFBtn').addEventListener('click', () => {
+                UserAPI.exportMyResultsPDF();
+            });
+        });
+        
+        async function loadResults() {
+            Spinner.show();
+            try {
+                const results = await UserAPI.getMyResults();
+                displayResults(results);
+            } catch (error) {
+                Toast.show('Failed to load results', 'error');
+            } finally {
+                Spinner.hide();
+            }
+        }
+        
+        function displayResults(results) {
+            const tbody = document.getElementById('resultsBody');
+            
+            if (!results || results.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem;">
+                            <i class="fas fa-folder-open" style="font-size: 3rem; color: #ccc; display: block; margin-bottom: 1rem;"></i>
+                            No attempts yet! Take a test to see your results here.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = results.map(result => `
+                <tr>
+                    <td><strong>${escapeHtml(result.testName)}</strong></td>
+                    <td>${result.totalQuestions}</td>
+                    <td>${result.attemptedQuestions}</td>
+                    <td>${result.correctAnswers}</td>
+                    <td>
+                        <span style="background: ${getScoreColor(result.score)}; padding: 4px 12px; border-radius: 20px; color: white;">
+                            ${result.score.toFixed(1)}%
+                        </span>
+                    </td>
+                    <td>${Math.floor(result.timeSpent / 60)}m ${result.timeSpent % 60}s</td>
+                    <td>${formatDate(result.dateTaken)}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function getScoreColor(score) {
+            if (score >= 70) return '#28a745';
+            if (score >= 40) return '#ffc107';
+            return '#dc3545';
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

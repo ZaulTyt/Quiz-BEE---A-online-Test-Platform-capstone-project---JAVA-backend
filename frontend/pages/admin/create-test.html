@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Test - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <div style="max-width: 800px; margin: 0 auto;">
+            <h1 id="formTitle"><i class="fas fa-plus-circle"></i> Create New Test</h1>
+            
+            <form id="testForm" class="card" style="padding: 2rem;">
+                <div class="form-group">
+                    <label class="form-label">Test Name <span style="color: red;">*</span></label>
+                    <input type="text" id="testName" class="form-control" placeholder="e.g., JavaScript Fundamentals" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea id="description" class="form-control" rows="3" placeholder="Describe what this test covers..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Time Limit (minutes) <span style="color: red;">*</span></label>
+                    <input type="number" id="timeLimit" class="form-control" min="1" max="180" value="30" required>
+                    <small>Between 1 and 180 minutes</small>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Test
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="window.location.href='dashboard.html'">
+                        <i class="fas fa-times"></i> Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script>
+        let editMode = false;
+        let editTestId = null;
+        
+        // Load navbar
+        Navbar.load('admin');
+        
+        // Check if editing
+        const urlParams = new URLSearchParams(window.location.search);
+        const testId = urlParams.get('id');
+        
+        if (testId) {
+            editMode = true;
+            editTestId = testId;
+            document.getElementById('formTitle').innerHTML = '<i class="fas fa-edit"></i> Edit Test';
+            loadTestForEdit(testId);
+        }
+        
+        async function loadTestForEdit(id) {
+            Spinner.show();
+            try {
+                const tests = await AdminAPI.getAllTests();
+                const test = tests.find(t => t.id === id);
+                if (test) {
+                    document.getElementById('testName').value = test.name;
+                    document.getElementById('description').value = test.description || '';
+                    document.getElementById('timeLimit').value = test.timeLimit;
+                }
+            } catch (error) {
+                Toast.show('Failed to load test data', 'error');
+            } finally {
+                Spinner.hide();
+            }
+        }
+        
+        document.getElementById('testForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const testData = {
+                name: document.getElementById('testName').value,
+                description: document.getElementById('description').value,
+                timeLimit: parseInt(document.getElementById('timeLimit').value)
+            };
+            
+            if (!testData.name) {
+                Toast.show('Test name is required', 'error');
+                return;
+            }
+            
+            if (testData.timeLimit < 1 || testData.timeLimit > 180) {
+                Toast.show('Time limit must be between 1 and 180 minutes', 'error');
+                return;
+            }
+            
+            Spinner.show();
+            
+            try {
+                if (editMode) {
+                    await AdminAPI.updateTest(editTestId, testData);
+                    Toast.show('Test updated successfully!', 'success');
+                } else {
+                    await AdminAPI.createTest(testData);
+                    Toast.show('Test created successfully!', 'success');
+                }
+                
+                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 1500);
+            } catch (error) {
+                Toast.show(error.message || 'Failed to save test', 'error');
+            } finally {
+                Spinner.hide();
+            }
+        });
+    </script>
+</body>
+</html>

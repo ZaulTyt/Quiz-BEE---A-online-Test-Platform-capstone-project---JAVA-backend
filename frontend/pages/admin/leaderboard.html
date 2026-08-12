@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <h1 style="margin-bottom: 2rem;"><i class="fas fa-trophy"></i> Global Leaderboard</h1>
+        
+        <div class="card" style="padding: 2rem;">
+            <div class="table-container">
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>User Name</th>
+                            <th>Tests Attempted</th>
+                            <th>Average Score</th>
+                            <th>Total Score</th>
+                            <th>Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <tr><td colspan="6" style="text-align: center;">Loading leaderboard...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script>
+        Navbar.load('admin');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthHandler.protectRoute()) return;
+            loadLeaderboard();
+        });
+        
+        async function loadLeaderboard() {
+            Spinner.show();
+            try {
+                const leaderboard = await AdminAPI.getLeaderboard();
+                displayLeaderboard(leaderboard);
+            } catch (error) {
+                Toast.show('Failed to load leaderboard', 'error');
+            } finally {
+                Spinner.hide();
+            }
+        }
+        
+        function getBadge(rank) {
+            if (rank === 1) return '<i class="fas fa-crown" style="color: #FFD700; font-size: 1.5rem;"></i>';
+            if (rank === 2) return '<i class="fas fa-medal" style="color: #C0C0C0; font-size: 1.5rem;"></i>';
+            if (rank === 3) return '<i class="fas fa-medal" style="color: #CD7F32; font-size: 1.5rem;"></i>';
+            return '';
+        }
+        
+        function getRankStyle(rank) {
+            if (rank === 1) return 'background: linear-gradient(135deg, #FFD700, #FFA500); color: white;';
+            if (rank === 2) return 'background: linear-gradient(135deg, #C0C0C0, #A9A9A9); color: white;';
+            if (rank === 3) return 'background: linear-gradient(135deg, #CD7F32, #B87333); color: white;';
+            return '';
+        }
+        
+        function displayLeaderboard(leaderboard) {
+            const tbody = document.getElementById('leaderboardBody');
+            
+            if (!leaderboard || leaderboard.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No data available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = leaderboard.map(entry => `
+                <tr style="${getRankStyle(entry.rank)}">
+                    <td><strong>#${entry.rank}</strong> ${getBadge(entry.rank)}</td>
+                    <td>${escapeHtml(entry.userName)}</td>
+                    <td>${entry.testsAttempted}</td>
+                    <td><strong>${entry.averageScore.toFixed(1)}%</strong></td>
+                    <td>${entry.totalScore}</td>
+                    <td>${entry.rank === 1 ? '🏆 Champion' : entry.rank === 2 ? '🥈 Runner Up' : entry.rank === 3 ? '🥉 Third Place' : '🎯 Participant'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

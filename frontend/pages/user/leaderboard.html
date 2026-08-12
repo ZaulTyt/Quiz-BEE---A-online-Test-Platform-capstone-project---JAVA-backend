@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <h1 style="margin-bottom: 2rem;"><i class="fas fa-trophy"></i> Leaderboard</h1>
+        
+        <!-- User's Rank Card -->
+        <div class="card" id="userRankCard" style="margin-bottom: 2rem; background: linear-gradient(135deg, #232F72, #1a2357); color: white;">
+            <div style="padding: 1.5rem; text-align: center;">
+                <h3>Your Current Rank</h3>
+                <div id="userRank" style="font-size: 3rem; margin: 1rem 0;">-</div>
+                <p id="userStats">Loading your stats...</p>
+            </div>
+        </div>
+        
+        <!-- Top Users Table -->
+        <div class="card" style="padding: 1.5rem;">
+            <h3 style="margin-bottom: 1rem;"><i class="fas fa-crown"></i> Top Performers</h3>
+            <div class="table-container">
+                <table id="leaderboardTable">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>User</th>
+                            <th>Tests Taken</th>
+                            <th>Average Score</th>
+                            <th>Total Score</th>
+                            <th>Badge</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboardBody">
+                        <tr><td colspan="6" style="text-align: center;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script>
+        Navbar.load('user');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthHandler.protectRoute()) return;
+            loadUserRank();
+            loadTopUsers();
+        });
+        
+        async function loadUserRank() {
+            try {
+                const rank = await UserAPI.getMyRank();
+                const rankCard = document.getElementById('userRank');
+                
+                if (rank && rank !== -1) {
+                    rankCard.innerHTML = `#${rank}`;
+                    document.getElementById('userStats').innerHTML = 
+                        rank === 1 ? '🏆 You are the champion! 🏆' :
+                        rank <= 3 ? '🎉 You are in the top 3! 🎉' :
+                        `Keep going! You're making progress!`;
+                } else {
+                    rankCard.innerHTML = 'Not Ranked';
+                    document.getElementById('userStats').innerHTML = 'Take more tests to appear on the leaderboard!';
+                }
+            } catch (error) {
+                console.error('Failed to load user rank:', error);
+                document.getElementById('userRank').innerHTML = 'Error';
+            }
+        }
+        
+        async function loadTopUsers() {
+            Spinner.show();
+            try {
+                const topUsers = await UserAPI.getTopUsers(10);
+                displayLeaderboard(topUsers);
+            } catch (error) {
+                Toast.show('Failed to load leaderboard', 'error');
+                document.getElementById('leaderboardBody').innerHTML = 
+                    '<tr><td colspan="6" style="text-align: center;">Failed to load leaderboard</td></tr>';
+            } finally {
+                Spinner.hide();
+            }
+        }
+        
+        function getBadge(rank) {
+            if (rank === 1) return '<span style="font-size: 1.5rem;">🏆</span>';
+            if (rank === 2) return '<span style="font-size: 1.5rem;">🥈</span>';
+            if (rank === 3) return '<span style="font-size: 1.5rem;">🥉</span>';
+            return '';
+        }
+        
+        function displayLeaderboard(leaderboard) {
+            const tbody = document.getElementById('leaderboardBody');
+            
+            if (!leaderboard || leaderboard.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No data available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = leaderboard.map(entry => `
+                <tr>
+                    <td><strong>#${entry.rank}</strong></td>
+                    <td>${escapeHtml(entry.userName)} ${getBadge(entry.rank)}</td>
+                    <td>${entry.testsAttempted}</td>
+                    <td>
+                        <strong>${entry.averageScore.toFixed(1)}%</strong>
+                        <div style="height: 4px; background: #e0e0e0; border-radius: 2px; margin-top: 4px;">
+                            <div style="width: ${entry.averageScore}%; height: 100%; background: #232F72; border-radius: 2px;"></div>
+                        </div>
+                    </td>
+                    <td>${entry.totalScore}</td>
+                    <td>${entry.rank === 1 ? '🌟 Champion' : entry.rank === 2 ? '✨ Star Performer' : entry.rank === 3 ? '⭐ Rising Star' : '🎯 Participant'}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

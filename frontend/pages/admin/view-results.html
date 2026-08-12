@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Results - Quiz Bee</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <div class="container">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+            <h1><i class="fas fa-chart-line"></i> All Results</h1>
+            <div style="display: flex; gap: 1rem;">
+                <button id="exportPDFBtn" class="btn btn-success">
+                    <i class="fas fa-file-pdf"></i> Export as PDF
+                </button>
+            </div>
+        </div>
+        
+        <!-- Filters -->
+        <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                <div class="form-group">
+                    <label class="form-label">Search by User</label>
+                    <input type="text" id="searchUser" class="form-control" placeholder="Enter username...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Search by Test</label>
+                    <input type="text" id="searchTest" class="form-control" placeholder="Enter test name...">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Sort By</label>
+                    <select id="sortBy" class="form-control">
+                        <option value="date_desc">Latest First</option>
+                        <option value="date_asc">Oldest First</option>
+                        <option value="score_desc">Highest Score</option>
+                        <option value="score_asc">Lowest Score</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Table -->
+        <div class="table-container">
+            <table id="resultsTable">
+                <thead>
+                    <tr>
+                        <th>User Name</th>
+                        <th>Test Name</th>
+                        <th>Total Qs</th>
+                        <th>Attempted</th>
+                        <th>Correct</th>
+                        <th>Score %</th>
+                        <th>Time Spent</th>
+                        <th>Date Taken</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                    <tr><td colspan="8" style="text-align: center;">Loading results...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/api.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../components/navbar.js"></script>
+    <script>
+        let allResults = [];
+        
+        Navbar.load('admin');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!AuthHandler.protectRoute()) return;
+            loadResults();
+            
+            document.getElementById('searchUser').addEventListener('input', debounce(filterResults, 300));
+            document.getElementById('searchTest').addEventListener('input', debounce(filterResults, 300));
+            document.getElementById('sortBy').addEventListener('change', filterResults);
+            document.getElementById('exportPDFBtn').addEventListener('click', () => {
+                AdminAPI.exportResultsPDF();
+            });
+        });
+        
+        async function loadResults() {
+            Spinner.show();
+            try {
+                allResults = await AdminAPI.getAllResults();
+                displayResults(allResults);
+            } catch (error) {
+                Toast.show('Failed to load results', 'error');
+                document.getElementById('resultsTableBody').innerHTML = '<tr><td colspan="8" style="text-align: center;">Failed to load results</td></tr>';
+            } finally {
+                Spinner.hide();
+            }
+        }
+        
+        function filterResults() {
+            let filtered = [...allResults];
+            
+            const searchUser = document.getElementById('searchUser').value.toLowerCase();
+            const searchTest = document.getElementById('searchTest').value.toLowerCase();
+            const sortBy = document.getElementById('sortBy').value;
+            
+            // Filter by user
+            if (searchUser) {
+                filtered = filtered.filter(r => r.userName.toLowerCase().includes(searchUser));
+            }
+            
+            // Filter by test
+            if (searchTest) {
+                filtered = filtered.filter(r => r.testName.toLowerCase().includes(searchTest));
+            }
+            
+            // Sort
+            switch(sortBy) {
+                case 'date_desc':
+                    filtered.sort((a, b) => new Date(b.dateTaken) - new Date(a.dateTaken));
+                    break;
+                case 'date_asc':
+                    filtered.sort((a, b) => new Date(a.dateTaken) - new Date(b.dateTaken));
+                    break;
+                case 'score_desc':
+                    filtered.sort((a, b) => b.score - a.score);
+                    break;
+                case 'score_asc':
+                    filtered.sort((a, b) => a.score - b.score);
+                    break;
+            }
+            
+            displayResults(filtered);
+        }
+        
+        function displayResults(results) {
+            const tbody = document.getElementById('resultsTableBody');
+            
+            if (!results || results.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center;">No results found</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = results.map(result => `
+                <tr>
+                    <td>${escapeHtml(result.userName)}</td>
+                    <td>${escapeHtml(result.testName)}</td>
+                    <td>${result.totalQuestions}</td>
+                    <td>${result.attemptedQuestions}</td>
+                    <td>${result.correctAnswers}</td>
+                    <td><strong>${result.score.toFixed(1)}%</strong></td>
+                    <td>${Math.floor(result.timeSpent / 60)}m ${result.timeSpent % 60}s</td>
+                    <td>${formatDate(result.dateTaken)}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
